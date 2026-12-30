@@ -1,0 +1,8 @@
+Pasang sekali: Google Chrome, Node.js, ffmpeg.
+Buka terminal di folder ini, lalu jalankan:
+  node tools/render.mjs
+Hasil 1080x1920 30 fps ada di folder output.
+
+Render di GitHub: unggah isi folder ini ke root repo, buka tab Actions > Render video > Run workflow.
+Hasil MP4 ada di bagian Artifacts.
+Catatan: jangan jalankan tools/build.mjs, karena web/toon.js diubah langsung.

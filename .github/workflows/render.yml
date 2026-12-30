@@ -1,0 +1,62 @@
+name: Render video
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['web/**', 'audio.m4a', 'film.json', 'tools/render.mjs', '.github/workflows/render.yml']
+
+jobs:
+  gambar:
+    name: Frame ${{ matrix.rentang }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        rentang: ['0-530', '531-1061', '1062-1592', '1593-2123', '2124-2654', '2655-3185', '3186-3716', '3717-4247', '4248-4778', '4779-5306']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pasang ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Render frame
+        run: node tools/render.mjs --rentang ${{ matrix.rentang }} --jendela 2
+        env:
+          CHROME: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frame-${{ matrix.rentang }}
+          path: frame/
+          retention-days: 3
+          compression-level: 0
+
+  video:
+    name: Susun MP4
+    needs: gambar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pasang ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frame-*
+          path: frame
+          merge-multiple: true
+      - name: Pastikan semua frame ada
+        run: test "$(ls frame/*.jpg | wc -l)" -eq 5307
+      - name: Gabungkan jadi video
+        run: node tools/render.mjs
+        env:
+          CHROME: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wifi-pos-ronda-mp4
+          path: output/*.mp4
+          compression-level: 0
